@@ -30,6 +30,8 @@ namespace PrismLab
         private static Form shell;
         private static bool exiting;
         private static bool fullscreen;
+        private static bool webReady;
+        private static bool browserFallback;
         private static FormWindowState previousWindowState;
         private static FormBorderStyle previousBorderStyle;
         private static Rectangle previousBounds;
@@ -132,6 +134,37 @@ namespace PrismLab
             };
         }
 
+        private static bool LaunchBrowserFallback()
+        {
+            string[] candidates = new string[]
+            {
+                @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                @"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+                @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+            };
+            foreach (string browser in candidates)
+            {
+                try
+                {
+                    if (!System.IO.File.Exists(browser)) continue;
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = browser,
+                        Arguments = "--app=" + server.Url + " --window-size=1600,1000 --window-position=80,40",
+                        UseShellExecute = true
+                    });
+                    Log("Browser fallback started: " + browser);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    Log("Browser fallback failed: " + browser + " " + ex.Message);
+                }
+            }
+            return false;
+        }
+
         private static Form CreateShell()
         {
             Form form = new Form();
@@ -156,10 +189,26 @@ namespace PrismLab
                     string webData = Path.Combine(dataDir, "webview2");
                     Directory.CreateDirectory(webData);
                     string bundledRuntime = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "runtime");
-                    string browserFolder = File.Exists(Path.Combine(bundledRuntime, "msedgewebview2.exe")) ? bundledRuntime : null;
-                    Log("WebView2 runtime: " + (browserFolder == null ? "system" : browserFolder));
-                    CoreWebView2Environment environment = await CoreWebView2Environment.CreateAsync(browserFolder, webData, null);
+                    // Do not load an arbitrary bundled runtime: a mismatched fixed runtime
+                    // can create a black WebView2 surface. Use the system runtime, and fall
+                    // back to an installed Edge/Chrome app window when WebView2 is absent.
+                    string browserFolder = null;
+                    Log("WebView2 runtime: system");
+                    if (string.Equals(Environment.GetEnvironmentVariable("PRISM_FORCE_BROWSER"), "1", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Log("PRISM_FORCE_BROWSER=1");
+                        LaunchBrowserFallback();
+                        form.Hide();
+                        return;
+                    }
+                    CoreWebView2EnvironmentOptions envOptions = new CoreWebView2EnvironmentOptions();
+                    envOptions.AdditionalBrowserArguments = "--disable-gpu --disable-software-rasterizer";
+                    CoreWebView2Environment environment = await CoreWebView2Environment.CreateAsync(browserFolder, webData, envOptions);
                     await view.EnsureCoreWebView2Async(environment);
+                    view.Visible = true;
+                    view.CoreWebView2.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs e) { Log("Navigation starting: " + e.Uri); };
+                    view.CoreWebView2.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs e) { webReady = true; Log("Navigation completed: " + e.IsSuccess + " " + e.WebErrorStatus); };
+                    view.CoreWebView2.ProcessFailed += delegate(object sender, CoreWebView2ProcessFailedEventArgs e) { Log("WebView2 process failed: " + e.ProcessFailedKind + " " + e.Reason); };
                     view.CoreWebView2.Settings.AreDevToolsEnabled = false;
                     view.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     view.CoreWebView2.Settings.IsStatusBarEnabled = false;
@@ -188,9 +237,17 @@ namespace PrismLab
                 catch (Exception ex)
                 {
                     Log("WebView2 failed: " + ex);
+                    if (LaunchBrowserFallback())
+                    {
+                        browserFallback = true;
+                        webReady = true;
+                        form.Hide();
+                        return;
+                    }
                     MessageBox.Show(
-                        "内置桌面引擎启动失败。\r\n\r\n请确认系统已安装 Microsoft Edge WebView2 Runtime。\r\n\r\n" + ex.Message,
-                        "中山市中山纪念中学物理实验室",
+                        "Prism could not start a WebView2 window and no Edge/Chrome browser was found.\r\n\r\n" +
+                        "Please install Microsoft Edge or WebView2 Runtime and try again.\r\n\r\n" + ex.Message,
+                        "Prism Physics Lab",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     exiting = true;
@@ -215,6 +272,21 @@ namespace PrismLab
                 form.BringToFront();
             };
             activateTimer.Start();
+            System.Windows.Forms.Timer readyWatchdog = new System.Windows.Forms.Timer();
+            readyWatchdog.Interval = 12000;
+            readyWatchdog.Tick += delegate
+            {
+                readyWatchdog.Stop();
+                if (webReady || browserFallback || form.IsDisposed) return;
+                Log("WebView2 content not ready; switching to browser fallback");
+                if (LaunchBrowserFallback())
+                {
+                    browserFallback = true;
+                    webReady = true;
+                    form.Hide();
+                }
+            };
+            readyWatchdog.Start();
             return form;
         }
 

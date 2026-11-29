@@ -2,11 +2,11 @@
 
 [中文](#zh) · [English](#en)
 
-> **v0.9.0** · 21 个高中物理实验 · 垂直同步滚动 · Wallpaper Engine 动态背景 · 启动优化
+> **v0.9.1** · 21 个高中物理实验 · 垂直同步滚动 · Wallpaper Engine 动态背景 · 启动优化
 >
 > 22 high-school physics experiments · rAF scroll sync · Wallpaper Engine live background · faster startup
 
-[![Version](https://img.shields.io/badge/version-0.9.0-0a84ff)](#)
+[![Version](https://img.shields.io/badge/version-0.9.1-0a84ff)](#)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-30d158)](#)
 [![License](https://img.shields.io/badge/license-BSD--3--Clause-30d158)](LICENSE)
 [![No CDN](https://img.shields.io/badge/runtime-offline%20%2F%20no%20CDN-bf5af2)](#)
@@ -27,7 +27,7 @@ Prism（中山市中山纪念中学物理实验室）是一个面向高中物理
 项目完全由 **HTML + CSS + JavaScript** 编写，不依赖后端、不需要安装 Node.js 或编译工具，双击即可运行。无需动态链接库，也不依赖外部 CDN。
 
 - 产品需求文档：[PRD.md](PRD.md)
-- 0.9.0 新增：删除平行四边形定则实验；修复加速度小车提前重置；单摆超过 5° 误差提示；重绘滑动变阻器；模块电路按闭合回路运行；实验库分高中/初中并新增“验证动量定理”拔高实验；便携包自带 WebView2 固定运行时
+- 0.9.1 修复：解决 0.9.0 内置 WebView2 固定运行时导致的黑屏/无法启动；移除不兼容的运行时加载，WebView2 不可用时自动回退 Edge/Chrome 应用窗口
 - 0.8.3 新增：移除“探究向心力大小的影响因素”实验，实验库、搜索、统计不再包含；旧链接显示“受技术受限，本实验无法做到”
 - 0.8.2 新增：向心力演示器改为左右双旋转轴、双测力套筒、双侧单球，握把经条带驱动双轴，转速越高套筒指示越向下
 - 0.8.1 新增：向心力速度切线、小灯泡分压电路左侧补线、可拖动真实游标卡尺/螺旋测微器测量
@@ -43,18 +43,18 @@ Prism（中山市中山纪念中学物理实验室）是一个面向高中物理
 
 ## 快速启动
 
-### 方式一：自带运行时的便携包（推荐，无需预装 WebView2）
+### 方式一：独立桌面程序（推荐）
 
-解压 **`dist/PrismLab-0.9.0-portable.zip`**，双击其中的 `PrismLab-0.9.0.exe`：
+解压 **`dist/PrismLab-0.9.1-portable.zip`**，双击 `PrismLab-0.9.1.exe`：
 
-1. ZIP 内含 `runtime/` WebView2 固定运行时，**目标电脑无需安装 WebView2**；
-2. 启动独立 WinForms 窗口，内部使用固定运行时渲染，不打开 Chrome / Edge 地址栏；
-3. 程序内置全部 HTML / CSS / JavaScript / 字体 / 图片 / PPT 资源，不需要联网安装；
+1. 优先使用系统 WebView2 打开独立 WinForms 窗口；
+2. WebView2 启动失败或 12 秒内无内容时，自动回退到本机 Edge/Chrome 的 `--app` 应用窗口；
+3. 程序内置全部 HTML / CSS / JavaScript / 字体 / 图片 / PPT 资源；
 4. 关闭窗口即退出程序；系统托盘仍提供“打开实验室 / 复制访问地址 / 退出”。
 
-> 单独复制 `PrismLab-0.9.0.exe` 而不带 `runtime/` 时，程序会回退使用系统 WebView2。若目标电脑没有 WebView2，请务必使用完整便携 ZIP。
+> 0.9.0 的 `runtime/` 固定运行时会导致部分电脑黑屏，0.9.1 已移除该加载路径。启动失败时会显示可读错误，不再停留在黑屏。
 
-> 0.9.0 的 EXE 使用自签名代码签名证书。首次运行可在
+> 0.9.1 的 EXE 使用自签名代码签名证书。首次运行可在
 > `packaging/certs/PrismLab-CodeSigning.cer` 查看并安装公钥证书到“受信任的发布者”，
 > 以消除“未知发布者”提示。它不是公共 CA 证书，其他电脑仍需手动信任。
 
@@ -64,7 +64,7 @@ Prism（中山市中山纪念中学物理实验室）是一个面向高中物理
 
 1. 在 `127.0.0.1:4178` 启动轻量静态服务器；
 2. 用 Chrome / Edge 的 **应用窗口模式** 打开页面，便于热更新调试；
-3. 这是开发入口，不是最终桌面程序；正式分发请使用 `dist/PrismLab-0.9.0.exe`。
+3. 这是开发入口，不是最终桌面程序；正式分发请使用 `dist/PrismLab-0.9.1.exe`。
 
 ### 方式三：VS Code
 
@@ -361,7 +361,7 @@ prism-physics-lab/
 
 ## 浏览器支持
 
-- Windows 10 / 11 x64 + Microsoft Edge WebView2 Runtime
+- Windows 10 / 11 x64 + Microsoft Edge WebView2 Runtime（缺失时自动使用 Edge/Chrome 应用窗口）
 - 开发模式浏览器：Chrome / Edge 96+、Safari 16+、Firefox 110+
 
 桌面程序使用 `WebView2`、`Canvas 2D`、`ResizeObserver`、`backdrop-filter` 与 `localStorage`。不支持 `backdrop-filter` 的浏览器会自动退化为普通半透明面板。
@@ -381,10 +381,11 @@ prism-physics-lab/
 
 The Sun Yat-sen Memorial Secondary School Physics Lab (Prism) is an interactive physics lab for high-school students. It turns **21 core high-school physics experiments** into draggable, data-collecting, graph-generating simulators, presented through an Apple-inspired interface, a dark experiment stage, live readouts, and motion.
 
-The experiment engine is **HTML + CSS + JavaScript** running inside an embedded WebView2 desktop shell. The 0.9.0 EXE is a single WinForms application and does not launch Chrome or Edge externally. It has no backend and no runtime CDN dependency.
+The experiment engine is **HTML + CSS + JavaScript** running inside an embedded WebView2 desktop shell. The 0.9.1 EXE is a single WinForms application and does not launch Chrome or Edge externally. It has no backend and no runtime CDN dependency.
 
 - Product requirements: [PRD.md](PRD.md) (Chinese)
-- New in 0.9.0: removed the parallelogram experiment; fixed the acceleration cart resetting early; added a >5° pendulum warning; redrew sliding rheostats; made the modular workshop run only on a complete circuit; split the library into high-school/junior and added the advanced impulse–momentum experiment; the portable ZIP bundles a fixed WebView2 runtime.
+- New in 0.9.1: fixed the 0.9.0 black-screen/startup failure by removing the incompatible bundled runtime; WebView2 failure or a 12-second blank start now falls back to an Edge/Chrome app window.
+- New in 0.9.0: removed the parallelogram experiment; fixed the acceleration cart resetting early; added a >5° pendulum warning; redrew sliding rheostats; made the modular workshop run only on a complete circuit; split the library into high-school/junior and added the advanced impulse–momentum experiment.
 - New in 0.8.3: removed the centripetal-force experiment from the library, search and progress; old links show “受技术受限，本实验无法做到”.
 - New in 0.8.2: rebuilt the centripetal demonstrator with left/right rotating shafts, two force sleeves, one ball per shaft, and a belt-driven hand crank; the sleeve indicator moves down as speed rises.
 - New in 0.8.1: corrected the centripetal apparatus motion/velocity tangent, closed the bulb divider circuit's left side, and added draggable realistic caliper/micrometer measurement.
@@ -400,18 +401,18 @@ The experiment engine is **HTML + CSS + JavaScript** running inside an embedded 
 
 ## Quick start
 
-### 1. Portable package with bundled runtime (recommended, no WebView2 install)
+### 1. Standalone desktop app (recommended)
 
-Unzip **`dist/PrismLab-0.9.0-portable.zip`** and run `PrismLab-0.9.0.exe`:
+Unzip **`dist/PrismLab-0.9.1-portable.zip`** and run `PrismLab-0.9.1.exe`:
 
-1. the ZIP contains `runtime/`, a fixed WebView2 runtime, so the target PC does **not** need WebView2 installed;
-2. it opens a native WinForms window, with no Chrome / Edge address bar;
+1. it uses the system WebView2 runtime for a native WinForms window;
+2. if WebView2 fails or stays blank for 12 seconds, it falls back to an Edge/Chrome `--app` window;
 3. all HTML / CSS / JavaScript / fonts / images / PPT resources are embedded;
 4. closing the window exits the app; the tray menu can reopen it.
 
-> If you copy only `PrismLab-0.9.0.exe` without `runtime/`, it falls back to the system WebView2. Use the full portable ZIP on PCs without WebView2.
+> The 0.9.0 bundled runtime caused black screens on some PCs and has been removed in 0.9.1. Startup failures now show a readable error instead of a black window.
 
-The 0.9.0 EXE is signed with a self-signed school certificate. The public certificate is at
+The 0.9.1 EXE is signed with a self-signed school certificate. The public certificate is at
 `packaging/certs/PrismLab-CodeSigning.cer`; install it under “Trusted Publishers” to suppress
 the unknown-publisher prompt. It is not a public CA certificate.
 
@@ -701,7 +702,7 @@ These approximations preserve the core physics and visual trends, but are not in
 
 ## Browser support
 
-- Windows 10 / 11 x64 + Microsoft Edge WebView2 Runtime
+- Windows 10 / 11 x64 + Microsoft Edge WebView2 Runtime（缺失时自动使用 Edge/Chrome 应用窗口）
 - Development-mode browsers: Chrome / Edge 96+, Safari 16+, Firefox 110+
 
 The desktop app uses `WebView2`, `Canvas 2D`, `ResizeObserver`, `backdrop-filter` and `localStorage`. Browsers without `backdrop-filter` fall back to plain translucent panels.

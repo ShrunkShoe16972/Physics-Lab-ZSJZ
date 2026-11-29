@@ -77,9 +77,9 @@ $readme = @"
 独立桌面版 · Windows 10 / 11 x64
 
 使用方法
-1. 推荐解压 PrismLab-$version-portable.zip，双击 PrismLab-$version.exe
-2. 便携 ZIP 内置 runtime/ WebView2 固定运行时，目标电脑无需安装 WebView2
-3. 若只复制 exe，程序会回退使用系统 WebView2，可能因未安装而无法启动
+1. 解压 PrismLab-$version-portable.zip，双击 PrismLab-$version.exe
+2. 优先使用系统 WebView2；不可用时自动回退 Edge/Chrome 应用窗口
+3. 0.9.1 不再加载不兼容的内置 runtime/，避免黑屏
 4. 关闭窗口即退出；系统托盘仍可重新打开或退出
 
 说明
